@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { scheduleIdle } from "@/lib/utils";
 
@@ -22,6 +23,10 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const STORAGE_KEY = "burst-theme";
+
+const subscribeToHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 function resolveInitialTheme(): Theme {
   if (typeof window === "undefined") {
@@ -51,7 +56,11 @@ function applyTheme(theme: Theme) {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => resolveInitialTheme());
-  const [isReady, setIsReady] = useState(false);
+  const isReady = useSyncExternalStore(
+    subscribeToHydration,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
 
   useEffect(() => {
     applyTheme(theme);
@@ -61,10 +70,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       });
     }
   }, [theme, isReady]);
-
-  useEffect(() => {
-    setIsReady(true);
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
